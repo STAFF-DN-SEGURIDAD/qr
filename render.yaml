@@ -10,7 +10,3 @@ services:
         generateValue: true
       - key: NODE_ENV
         value: production
-    disk:
-      name: qr-app-data
-      mountPath: /var/data
-      sizeGB: 1
