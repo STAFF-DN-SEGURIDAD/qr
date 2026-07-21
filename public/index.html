@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Control QR - Staff DN Seguridad</title>
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="center-screen">
+  <div class="card">
+    <div class="brand">
+      <img src="logo.png" alt="Staff DN Seguridad" class="brand-logo">
+      <div class="logo">Control QR</div>
+      <div class="brand-sub">Staff DN Seguridad</div>
+    </div>
+
+    <form id="formLogin">
+      <label>Usuario</label>
+      <input type="text" id="loginUser" autocomplete="username" required>
+      <label>Contraseña</label>
+      <input type="password" id="loginPass" autocomplete="current-password" required>
+      <button class="btn-primary" type="submit">Ingresar</button>
+      <div class="error" id="loginError"></div>
+    </form>
+
+    <div class="hint">Acceso solo para personal autorizado.<br>Los usuarios son creados por un administrador.</div>
+  </div>
+</div>
+
+<script>
+const formLogin = document.getElementById('formLogin');
+
+formLogin.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const username = document.getElementById('loginUser').value.trim();
+  const password = document.getElementById('loginPass').value;
+  const errEl = document.getElementById('loginError');
+  errEl.textContent = '';
+  try {
+    const r = await fetch('/api/login', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({username, password})
+    });
+    const data = await r.json();
+    if (!r.ok) { errEl.textContent = data.error || 'Error al ingresar'; return; }
+    window.location.href = '/dashboard.html';
+  } catch (err) { errEl.textContent = 'Error de conexión'; }
+});
+
+// Si ya está logueado, ir directo al dashboard
+fetch('/api/me').then(r => r.json()).then(d => {
+  if (d.loggedIn) window.location.href = '/dashboard.html';
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "qr-app",
+  "version": "1.0.0",
+  "description": "Generador y lector de codigos QR de un solo uso / multiples usos",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "express-session": "^1.18.0",
+    "better-sqlite3": "^11.3.0",
+    "bcryptjs": "^2.4.3",
+    "qrcode": "^1.5.3"
+  }
+}

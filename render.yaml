@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: qr-app
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: NODE_ENV
+        value: production
+    disk:
+      name: qr-app-data
+      mountPath: /var/data
+      sizeGB: 1

@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Control QR - Staff DN Seguridad</title>
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="topbar-brand">
+      <img src="logo.png" alt="Staff DN Seguridad" class="topbar-logo">
+      <div>
+        <div class="logo" style="font-size:18px;">Control QR</div>
+        <div style="font-size:12px; color:var(--muted);">Hola, <span id="userName"></span> <span id="userRoleBadge"></span></div>
+      </div>
+    </div>
+    <button class="btn-small" id="logoutBtn">Salir</button>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" id="tabGen">Generar</div>
+    <div class="tab" id="tabScan">Escanear</div>
+    <div class="tab" id="tabList">Historial</div>
+    <div class="tab" id="tabAdmin" style="display:none;">Admin</div>
+  </div>
+
+  <!-- GENERAR -->
+  <div class="panel active" id="panelGen">
+    <div class="card" style="max-width:none;">
+      <h3>Nuevo código QR</h3>
+      <label>Etiqueta / descripción (opcional)</label>
+      <input type="text" id="label" placeholder="Ej: Entrada evento, Cupón, etc.">
+
+      <label>¿Cuántas veces se puede leer?</label>
+      <div class="mode-options">
+        <button type="button" data-mode="single" class="selected">1 sola vez</button>
+        <button type="button" data-mode="multi">Cantidad</button>
+        <button type="button" data-mode="unlimited">Ilimitado</button>
+      </div>
+
+      <div id="usesWrap" style="display:none;">
+        <label>Cantidad de usos</label>
+        <input type="number" id="usesInput" min="1" value="5">
+      </div>
+
+      <button class="btn-primary" id="genBtn">Generar QR</button>
+      <div class="error" id="genError"></div>
+    </div>
+
+    <div class="qr-result" id="qrResult" style="display:none;">
+      <img id="qrImg" alt="Código QR">
+      <div class="qr-meta" id="qrMeta"></div>
+    </div>
+  </div>
+
+  <!-- ESCANEAR -->
+  <div class="panel" id="panelScan">
+    <div class="card" style="max-width:none;">
+      <h3>Leer código QR</h3>
+      <div id="reader" style="width:100%;"></div>
+      <div class="scan-result" id="scanResult"></div>
+      <div class="manual-entry">
+        <input type="text" id="manualToken" placeholder="O pegá el código manualmente">
+        <button class="btn-small" id="manualBtn">Validar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTORIAL -->
+  <div class="panel" id="panelList">
+    <div class="card" style="max-width:none;">
+      <div class="row" style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="margin:0;">Todos los códigos</h3>
+        <button class="btn-small" id="refreshBtn">Actualizar</button>
+      </div>
+      <div class="qr-list" id="qrList"></div>
+    </div>
+  </div>
+
+  <!-- ADMIN -->
+  <div class="panel" id="panelAdmin">
+    <div class="subtabs">
+      <div class="subtab active" id="subtabStats">Estadísticas</div>
+      <div class="subtab" id="subtabUsers">Usuarios</div>
+    </div>
+
+    <!-- ESTADISTICAS -->
+    <div class="subpanel active" id="subpanelStats">
+      <div class="stats-grid" id="statsGrid"></div>
+
+      <div class="card stats-section" style="max-width:none;">
+        <h4>Resultado de lecturas</h4>
+        <div id="scanResultsBreakdown"></div>
+      </div>
+
+      <div class="card stats-section" style="max-width:none;">
+        <h4>Códigos por tipo</h4>
+        <div id="modeBreakdown"></div>
+      </div>
+
+      <div class="card stats-section" style="max-width:none;">
+        <h4>Top generadores de QR</h4>
+        <div id="topGenerators"></div>
+      </div>
+
+      <div class="card stats-section" style="max-width:none;">
+        <h4>Top lectores de QR</h4>
+        <div id="topScanners"></div>
+      </div>
+
+      <div class="card stats-section" style="max-width:none;">
+        <h4>Últimas lecturas</h4>
+        <div id="recentScans"></div>
+      </div>
+    </div>
+
+    <!-- USUARIOS -->
+    <div class="subpanel" id="subpanelUsers">
+      <div class="card" style="max-width:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3 style="margin:0;">Usuarios</h3>
+          <button class="btn-small" id="newUserBtn">+ Nuevo usuario</button>
+        </div>
+        <div class="user-table" id="userTable"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal crear/editar usuario -->
+<div class="modal-overlay" id="userModal">
+  <div class="modal-box">
+    <h3 id="userModalTitle">Nuevo usuario</h3>
+    <input type="hidden" id="editUserId">
+    <label>Usuario</label>
+    <input type="text" id="modalUsername">
+    <label>Contraseña <span id="passHint" style="color:var(--muted); font-weight:400;"></span></label>
+    <input type="password" id="modalPassword" placeholder="Mín. 4 caracteres">
+    <label>Rol</label>
+    <select id="modalRole">
+      <option value="user">Usuario</option>
+      <option value="admin">Administrador</option>
+    </select>
+    <div class="error" id="modalError"></div>
+    <div class="close-row">
+      <button class="btn-small" id="modalCancelBtn">Cancelar</button>
+      <button class="btn-primary" style="margin-top:0; width:auto;" id="modalSaveBtn">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+let ME = null;
+
+// ---- Auth check ----
+fetch('/api/me').then(r => r.json()).then(d => {
+  if (!d.loggedIn) { window.location.href = '/'; return; }
+  ME = d;
+  document.getElementById('userName').textContent = d.username;
+  if (d.role === 'admin') {
+    document.getElementById('userRoleBadge').innerHTML = '<span class="role-badge admin">admin</span>';
+    document.getElementById('tabAdmin').style.display = 'block';
+  }
+});
+
+document.getElementById('logoutBtn').onclick = async () => {
+  await fetch('/api/logout', { method: 'POST' });
+  window.location.href = '/';
+};
+
+// ---- Tabs principales ----
+const tabs = {
+  gen: document.getElementById('tabGen'),
+  scan: document.getElementById('tabScan'),
+  list: document.getElementById('tabList'),
+  admin: document.getElementById('tabAdmin')
+};
+const panels = {
+  gen: document.getElementById('panelGen'),
+  scan: document.getElementById('panelScan'),
+  list: document.getElementById('panelList'),
+  admin: document.getElementById('panelAdmin')
+};
+let scanner = null;
+
+function activate(name) {
+  Object.keys(tabs).forEach(k => {
+    tabs[k].classList.toggle('active', k === name);
+    panels[k].classList.toggle('active', k === name);
+  });
+  if (name === 'scan') startScanner(); else stopScanner();
+  if (name === 'list') loadList();
+  if (name === 'admin') activateSubtab('stats');
+}
+tabs.gen.onclick = () => activate('gen');
+tabs.scan.onclick = () => activate('scan');
+tabs.list.onclick = () => activate('list');
+tabs.admin.onclick = () => activate('admin');
+
+// ---- Subtabs Admin ----
+const subtabs = { stats: document.getElementById('subtabStats'), users: document.getElementById('subtabUsers') };
+const subpanels = { stats: document.getElementById('subpanelStats'), users: document.getElementById('subpanelUsers') };
+function activateSubtab(name) {
+  Object.keys(subtabs).forEach(k => {
+    subtabs[k].classList.toggle('active', k === name);
+    subpanels[k].classList.toggle('active', k === name);
+  });
+  if (name === 'stats') loadStats();
+  if (name === 'users') loadUsers();
+}
+subtabs.stats.onclick = () => activateSubtab('stats');
+subtabs.users.onclick = () => activateSubtab('users');
+
+// ---- Generar ----
+let selectedMode = 'single';
+document.querySelectorAll('.mode-options button').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.mode-options button').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    selectedMode = btn.dataset.mode;
+    document.getElementById('usesWrap').style.display = selectedMode === 'multi' ? 'block' : 'none';
+  };
+});
+
+document.getElementById('genBtn').onclick = async () => {
+  const label = document.getElementById('label').value.trim();
+  const uses = document.getElementById('usesInput').value;
+  const errEl = document.getElementById('genError');
+  errEl.textContent = '';
+
+  const r = await fetch('/api/qrcodes', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ label, mode: selectedMode, uses })
+  });
+  const data = await r.json();
+  if (!r.ok) { errEl.textContent = data.error || 'Error al generar'; return; }
+
+  document.getElementById('qrImg').src = data.qrDataUrl;
+  document.getElementById('qrMeta').textContent =
+    data.maxUses === null ? 'Usos: ilimitado' : `Usos permitidos: ${data.maxUses}`;
+  document.getElementById('qrResult').style.display = 'block';
+};
+
+// ---- Escanear ----
+function startScanner() {
+  if (scanner) return;
+  scanner = new Html5Qrcode('reader');
+  Html5Qrcode.getCameras().then(cams => {
+    if (!cams || !cams.length) {
+      showScanResult(false, 'No se encontró cámara disponible en este dispositivo.');
+      return;
+    }
+    const camId = cams.find(c => /back|rear|environment/i.test(c.label))?.id || cams[cams.length - 1].id;
+    scanner.start(
+      camId,
+      { fps: 10, qrbox: 240 },
+      onScanSuccess,
+      () => {}
+    ).catch(() => {
+      showScanResult(false, 'No se pudo acceder a la cámara. Revisá los permisos del navegador (se requiere HTTPS).');
+    });
+  }).catch(() => {
+    showScanResult(false, 'No se pudo acceder a la cámara. Revisá los permisos del navegador (se requiere HTTPS).');
+  });
+}
+
+function stopScanner() {
+  if (scanner) {
+    scanner.stop().then(() => scanner.clear()).catch(() => {});
+    scanner = null;
+  }
+}
+
+let processing = false;
+async function onScanSuccess(decodedText) {
+  if (processing) return;
+  processing = true;
+  await validateToken(decodedText);
+  setTimeout(() => { processing = false; }, 1500);
+}
+
+document.getElementById('manualBtn').onclick = () => {
+  const val = document.getElementById('manualToken').value.trim();
+  if (val) validateToken(val);
+};
+
+async function validateToken(text) {
+  const r = await fetch('/api/scan', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ text })
+  });
+  const data = await r.json();
+  const messages = {
+    ok: '✅ Código válido. Acceso concedido.',
+    exhausted: '⛔ Este código ya alcanzó su límite de usos.',
+    not_found: '❓ Código no reconocido.',
+    inactive: '⛔ Este código fue desactivado.'
+  };
+  showScanResult(data.status === 'ok', messages[data.status] || 'Error al validar');
+}
+
+function showScanResult(ok, msg) {
+  const el = document.getElementById('scanResult');
+  el.className = 'scan-result ' + (ok ? 'ok' : 'bad');
+  el.textContent = msg;
+}
+
+// ---- Historial ----
+document.getElementById('refreshBtn').onclick = loadList;
+async function loadList() {
+  const r = await fetch('/api/qrcodes');
+  const rows = await r.json();
+  const listEl = document.getElementById('qrList');
+  listEl.innerHTML = '';
+  rows.forEach(row => {
+    const usesText = row.max_uses === null ? `${row.used_count} / ∞` : `${row.used_count} / ${row.max_uses}`;
+    const exhausted = row.max_uses !== null && row.used_count >= row.max_uses;
+    const isLive = row.active && !exhausted;
+    const statusText = !row.active ? 'desactivado' : (exhausted ? 'agotado' : 'activo');
+    const div = document.createElement('div');
+    div.className = 'qr-item';
+    div.innerHTML = `
+      <div class="row">
+        <strong>${row.label || '(sin etiqueta)'}</strong>
+        <span class="badge ${isLive ? 'live' : 'done'}">${statusText}</span>
+      </div>
+      <div style="color:var(--muted); margin-top:6px;">Usos: ${usesText} · Creado por ${row.created_by}</div>
+    `;
+    listEl.appendChild(div);
+  });
+}
+
+// ---- Admin: Estadísticas ----
+async function loadStats() {
+  const r = await fetch('/api/admin/stats');
+  if (!r.ok) return;
+  const s = await r.json();
+
+  document.getElementById('statsGrid').innerHTML = `
+    <div class="stat-card"><div class="num">${s.totalUsers}</div><div class="label">Usuarios</div></div>
+    <div class="stat-card"><div class="num">${s.totalQrCodes}</div><div class="label">QR generados</div></div>
+    <div class="stat-card"><div class="num">${s.activeQrCodes}</div><div class="label">QR activos</div></div>
+    <div class="stat-card"><div class="num">${s.exhaustedQrCodes}</div><div class="label">QR agotados</div></div>
+  `;
+
+  document.getElementById('scanResultsBreakdown').innerHTML = `
+    <div class="mini-row"><span>Lecturas válidas</span><strong>${s.totalScansOk}</strong></div>
+    <div class="mini-row"><span>Lecturas rechazadas (agotado)</span><strong>${s.totalScansExhausted}</strong></div>
+    <div class="mini-row"><span>Lecturas inválidas / no reconocidas</span><strong>${s.totalScansInvalid}</strong></div>
+  `;
+
+  document.getElementById('modeBreakdown').innerHTML = `
+    <div class="mini-row"><span>Un solo uso</span><strong>${s.qrByMode.single}</strong></div>
+    <div class="mini-row"><span>Cantidad limitada</span><strong>${s.qrByMode.multi}</strong></div>
+    <div class="mini-row"><span>Ilimitado</span><strong>${s.qrByMode.unlimited}</strong></div>
+  `;
+
+  document.getElementById('topGenerators').innerHTML = s.topGenerators.length
+    ? s.topGenerators.map(g => `<div class="mini-row"><span>${g.username}</span><strong>${g.total}</strong></div>`).join('')
+    : '<div class="mini-row"><span>Sin datos</span></div>';
+
+  document.getElementById('topScanners').innerHTML = s.topScanners.length
+    ? s.topScanners.map(g => `<div class="mini-row"><span>${g.username}</span><strong>${g.total}</strong></div>`).join('')
+    : '<div class="mini-row"><span>Sin datos</span></div>';
+
+  document.getElementById('recentScans').innerHTML = s.recentScans.length
+    ? s.recentScans.map(sc => `<div class="mini-row"><span>${sc.scanned_by} · ${sc.result}</span><span style="color:var(--muted)">${sc.scanned_at}</span></div>`).join('')
+    : '<div class="mini-row"><span>Sin datos</span></div>';
+}
+
+// ---- Admin: Usuarios ----
+async function loadUsers() {
+  const r = await fetch('/api/admin/users');
+  if (!r.ok) return;
+  const rows = await r.json();
+  const el = document.getElementById('userTable');
+  el.innerHTML = '';
+  rows.forEach(u => {
+    const div = document.createElement('div');
+    div.className = 'user-row';
+    div.innerHTML = `
+      <div class="u-info">
+        <strong>${u.username}</strong>
+        <span class="role-badge ${u.role === 'admin' ? 'admin' : ''}">${u.role}</span>
+      </div>
+      <div class="u-actions">
+        <button class="btn-small" data-edit="${u.id}">Editar</button>
+        <button class="btn-small" data-del="${u.id}" style="color:var(--danger);">Eliminar</button>
+      </div>
+    `;
+    el.appendChild(div);
+  });
+
+  el.querySelectorAll('[data-edit]').forEach(btn => {
+    btn.onclick = () => openUserModal(rows.find(u => u.id == btn.dataset.edit));
+  });
+  el.querySelectorAll('[data-del]').forEach(btn => {
+    btn.onclick = async () => {
+      if (!confirm('¿Eliminar este usuario? Esta acción no se puede deshacer.')) return;
+      const r = await fetch(`/api/admin/users/${btn.dataset.del}`, { method: 'DELETE' });
+      const data = await r.json();
+      if (!r.ok) { alert(data.error || 'Error al eliminar'); return; }
+      loadUsers();
+    };
+  });
+}
+
+const userModal = document.getElementById('userModal');
+document.getElementById('newUserBtn').onclick = () => openUserModal(null);
+document.getElementById('modalCancelBtn').onclick = () => userModal.classList.remove('active');
+
+function openUserModal(user) {
+  document.getElementById('modalError').textContent = '';
+  document.getElementById('editUserId').value = user ? user.id : '';
+  document.getElementById('modalUsername').value = user ? user.username : '';
+  document.getElementById('modalPassword').value = '';
+  document.getElementById('modalRole').value = user ? user.role : 'user';
+  document.getElementById('passHint').textContent = user ? '(dejar vacío para no cambiarla)' : '';
+  document.getElementById('userModalTitle').textContent = user ? 'Editar usuario' : 'Nuevo usuario';
+  userModal.classList.add('active');
+}
+
+document.getElementById('modalSaveBtn').onclick = async () => {
+  const id = document.getElementById('editUserId').value;
+  const username = document.getElementById('modalUsername').value.trim();
+  const password = document.getElementById('modalPassword').value;
+  const role = document.getElementById('modalRole').value;
+  const errEl = document.getElementById('modalError');
+  errEl.textContent = '';
+
+  if (!username) { errEl.textContent = 'El usuario es obligatorio'; return; }
+
+  let r;
+  if (id) {
+    const body = { username, role };
+    if (password) body.password = password;
+    r = await fetch(`/api/admin/users/${id}`, {
+      method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body)
+    });
+  } else {
+    if (!password) { errEl.textContent = 'La contraseña es obligatoria'; return; }
+    r = await fetch('/api/admin/users', {
+      method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ username, password, role })
+    });
+  }
+  const data = await r.json();
+  if (!r.ok) { errEl.textContent = data.error || 'Error al guardar'; return; }
+  userModal.classList.remove('active');
+  loadUsers();
+};
+</script>
+</body>
+</html>
